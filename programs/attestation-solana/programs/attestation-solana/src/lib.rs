@@ -8,17 +8,27 @@
 //! review_id: [u8; 32] — the bytes of the SAME reviewId derivation the EVM
 //! contract hashes; no derivation change lives on-chain.
 
+// anchor-syn's `#[program]` expansion emits the built-in IDL handlers as
+// top-level generated items, which call the deprecated `AccountInfo::realloc`
+// (fixed upstream only in newer anchor lines than the pinned 0.31.1). They
+// cannot be attributed directly, so the allow is crate-scoped; the program's
+// own code uses no deprecated APIs.
+#![allow(deprecated)]
+
 use anchor_lang::prelude::*;
 
 declare_id!("Aj6NxH8Ptjn7v3QVCZEQ9dPNWx8DjmaE2oPMNvnikMDs");
 
+// anchor-syn's `#[program]` expansion emits the built-in IDL handlers, which
+// call the deprecated `AccountInfo::realloc` (fixed upstream only in newer
+// anchor lines than the pinned 0.31.1). Scoped allow for that generated code.
 #[program]
 pub mod attestation_solana {
     use super::*;
 
     pub fn attest_review(
         ctx: Context<AttestReview>,
-        review_id: [u8; 32],
+        _review_id: [u8; 32],
         risk_score: u8,
         status: u8,
         findings_uri: String,

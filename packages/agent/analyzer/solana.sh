@@ -11,7 +11,7 @@ fi
 # Same hygiene as run.sh: analyze a writable COPY, never the read-only mount.
 WORK="$(mktemp -d)" || { echo '{"status":"incomplete","reason":"workdir-unavailable"}'; exit 3; }
 cp -r /repo/. "$WORK"/ 2>/dev/null || true
-cd "$WORK"
+cd "$WORK" || { echo '{"status":"incomplete","reason":"solana-workdir-cd-failed"}'; exit 3; }
 TMP="$(mktemp -d)/semgrep.json" || { echo '{"status":"incomplete","reason":"tmpdir-unavailable"}'; exit 3; }
 
 # Fail-closed presence check: an Anchor-dispatched repo with no Rust sources

@@ -4,7 +4,7 @@
 //! Vulnerabilities (same spirit as the EVM fixture):
 //!   (a) `withdraw` performs no authority/signer check — any caller drains the vault.
 //!   (b) `set_owner` has no signer constraint — anyone can seize ownership.
-
+#![allow(deprecated)] // anchor-lang 0.31.1 #[program] expansion calls deprecated realloc; not in this source
 use anchor_lang::prelude::*;
 
 declare_id!("Vau1t11111111111111111111111111111111111111");

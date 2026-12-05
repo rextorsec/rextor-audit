@@ -5,9 +5,9 @@ import copy
 import json
 import re
 import subprocess
+from collections.abc import Callable
 from enum import Enum as PyEnum
 from pathlib import Path
-from typing import Callable, Optional, Union
 from urllib import request
 
 VoidFn = Callable[[], None]
@@ -103,7 +103,7 @@ def main():
         f.write(out)
 
     forge_fmt = ["forge", "fmt", OUT_PATH]
-    res = subprocess.run(forge_fmt)
+    res = subprocess.run(forge_fmt, check=False)
     assert res.returncode == 0, f"command failed: {forge_fmt}"
 
     print(f"Wrote to {OUT_PATH}")
@@ -316,7 +316,7 @@ class Enum:
         return Enum(
             d["name"],
             d["description"],
-            list(map(lambda v: EnumVariant(**v), d["variants"])),
+            [EnumVariant(**v) for v in d["variants"]],
         )
 
 
@@ -346,7 +346,7 @@ class Struct:
         return Struct(
             d["name"],
             d["description"],
-            list(map(lambda f: StructField(**f), d["fields"])),
+            [StructField(**f) for f in d["fields"]],
         )
 
 
@@ -406,7 +406,6 @@ class ItemOrder:
         assert len(list) <= len(Item), "list must not contain more items than Item"
         assert len(list) == len(set(list)), "list must not contain duplicates"
         self._list = list
-        pass
 
     def get_list(self) -> list[Item]:
         return self._list
@@ -422,6 +421,9 @@ class ItemOrder:
                 Item.FUNCTION,
             ]
         )
+
+
+_DEFAULT_ITEM_ORDER = ItemOrder.default()
 
 
 class CheatcodesPrinter:
@@ -448,9 +450,9 @@ class CheatcodesPrinter:
         solidity_requirement: str = "",
         block_doc_style: bool = False,
         indent_level: int = 0,
-        indent_with: Union[int, str] = 4,
+        indent_with: int | str = 4,
         nl_str: str = "\n",
-        items_order: ItemOrder = ItemOrder.default(),
+        items_order: ItemOrder = _DEFAULT_ITEM_ORDER,
     ):
         self.prelude = prelude
         self.spdx_identifier = spdx_identifier
@@ -509,7 +511,7 @@ class CheatcodesPrinter:
             else:
                 assert False, f"unknown item {item}"
 
-    def p_prelude(self, contract: Optional[Cheatcodes] = None):
+    def p_prelude(self, contract: Cheatcodes | None = None):
         self._p_str(f"// SPDX-License-Identifier: {self.spdx_identifier}")
         self._p_nl()
 
@@ -524,7 +526,7 @@ class CheatcodesPrinter:
 
     def p_errors(self, errors: list[Error]):
         for error in errors:
-            self._p_line(lambda: self.p_error(error))
+            self._p_line(lambda error=error: self.p_error(error))
 
     def p_error(self, error: Error):
         self._p_comment(error.description, doc=True)
@@ -532,7 +534,7 @@ class CheatcodesPrinter:
 
     def p_events(self, events: list[Event]):
         for event in events:
-            self._p_line(lambda: self.p_event(event))
+            self._p_line(lambda event=event: self.p_event(event))
 
     def p_event(self, event: Event):
         self._p_comment(event.description, doc=True)
@@ -540,7 +542,7 @@ class CheatcodesPrinter:
 
     def p_enums(self, enums: list[Enum]):
         for enum in enums:
-            self._p_line(lambda: self.p_enum(enum))
+            self._p_line(lambda enum=enum: self.p_enum(enum))
 
     def p_enum(self, enum: Enum):
         self._p_comment(enum.description, doc=True)
@@ -561,7 +563,7 @@ class CheatcodesPrinter:
 
     def p_structs(self, structs: list[Struct]):
         for struct in structs:
-            self._p_line(lambda: self.p_struct(struct))
+            self._p_line(lambda struct=struct: self.p_struct(struct))
 
     def p_struct(self, struct: Struct):
         self._p_comment(struct.description, doc=True)
@@ -571,7 +573,7 @@ class CheatcodesPrinter:
 
     def p_struct_fields(self, fields: list[StructField]):
         for field in fields:
-            self._p_line(lambda: self.p_struct_field(field))
+            self._p_line(lambda field=field: self.p_struct_field(field))
 
     def p_struct_field(self, field: StructField):
         self._p_comment(field.description)
@@ -579,7 +581,7 @@ class CheatcodesPrinter:
 
     def p_functions(self, cheatcodes: list[Cheatcode]):
         for cheatcode in cheatcodes:
-            self._p_line(lambda: self.p_function(cheatcode.func))
+            self._p_line(lambda cheatcode=cheatcode: self.p_function(cheatcode.func))
 
     def p_function(self, func: Function):
         self._p_comment(func.description, doc=True)
@@ -590,7 +592,7 @@ class CheatcodesPrinter:
         if s == "":
             return
 
-        s = map(lambda line: line.lstrip(), s.split("\n"))
+        s = (line.lstrip() for line in s.split("\n"))
         if self.block_doc_style:
             self._p_str("/*")
             if doc:

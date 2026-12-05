@@ -13,9 +13,10 @@ describe("attestation-solana (SPEC-8 §6)", () => {
 
   // Arbitrary but stable 32 bytes — the same recipe space the EVM contract
   // hashes (keccak of the review identity); contents are opaque on-chain.
-  const reviewId = Buffer.alloc(32, 0xab);
+  const reviewId: number[] = new Array<number>(32).fill(0xab);
+  const reviewIdSeed = Buffer.from(reviewId);
   const [reviewPda] = anchor.web3.PublicKey.findProgramAddressSync(
-    [Buffer.from("review"), reviewId],
+    [Buffer.from("review"), reviewIdSeed],
     program.programId,
   );
 
