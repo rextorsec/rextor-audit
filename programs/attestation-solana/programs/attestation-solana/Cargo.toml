@@ -9,6 +9,22 @@ crate-type = ["cdylib", "lib"]
 
 [features]
 idl-build = ["anchor-lang/idl-build"]
+# Declared because anchor/solana codegen emits `cfg(feature = "<name>")` gates
+# inside the expanded `#[program]`/entrypoint code; undeclared values trip
+# rustc's unexpected_cfgs lint (see anchor's default program template).
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+default = []
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+
+# anchor/solana programs are cross-compiled with `target_os = "solana"`, a
+# value rustc's builtin check-cfg list does not know when linting on the host.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
 
 # SPEC-8 §6 — anchor CLI pinned to 0.31.1 via avm (2026-09-19; ratified by
 # RECTOR 2026-09-22): the 0.30 line cannot build on a modern dep graph
